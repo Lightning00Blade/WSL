@@ -101,6 +101,7 @@ Abstract:
 
 #define LX_INIT_CREATE_PROCESS_USE_CONSOLE (LXBUS_IPC_HANDLE_ID_INVALID)
 
+// TODO: Increase LX_INIT_STD_FD_COUNT to 5 to support pipes 3 and 4
 #define LX_INIT_STD_FD_COUNT 3
 
 #define LX_INIT_USER_NOT_FOUND 67
@@ -163,6 +164,7 @@ Abstract:
 
 #define LX_INIT_DEFAULT_PLAN9_MOUNT_OPTIONS ";uid=1000;gid=1000;symlinkroot=/mnt/"
 
+// TODO: Increase LX_INIT_UTILITY_VM_CREATE_PROCESS_SOCKET_COUNT to 7 to support pipes 3 and 4 (2 extra sockets)
 #define LX_INIT_UTILITY_VM_CREATE_PROCESS_SOCKET_COUNT (5)
 
 #define LX_INIT_NO_CONSOLE (LXBUS_IPC_CONSOLE_ID_INVALID)
