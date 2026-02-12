@@ -480,6 +480,7 @@ Return Value:
     // to execvpe.
     //
 
+    // TODO: Verify that this loop handles extra FDs if LX_INIT_STD_FD_COUNT is increased.
     for (StdFdIndex = 0; StdFdIndex < LX_INIT_STD_FD_COUNT; StdFdIndex += 1)
     {
         //
@@ -1529,6 +1530,33 @@ Return Value:
         }
     }
 
+    // TODO: Create pipes for file descriptors 3 and 4
+    /*
+    wil::unique_pipe Pipe3;
+    try
+    {
+        Pipe3 = wil::unique_pipe::create(O_CLOEXEC);
+    }
+    catch (...)
+    {
+        LOG_CAUGHT_EXCEPTION_MSG("pipe failed");
+        Result = -1;
+        goto CreateProcessUtilityVmEnd;
+    }
+
+    wil::unique_pipe Pipe4;
+    try
+    {
+        Pipe4 = wil::unique_pipe::create(O_CLOEXEC);
+    }
+    catch (...)
+    {
+        LOG_CAUGHT_EXCEPTION_MSG("pipe failed");
+        Result = -1;
+        goto CreateProcessUtilityVmEnd;
+    }
+    */
+
     //
     // Mark the relay process as a subreaper.
     //
@@ -1629,6 +1657,23 @@ Return Value:
                 goto CreateProcessUtilityVmEnd;
             }
         }
+
+        // TODO: dup2 pipes for file descriptors 3 and 4
+        /*
+        Result = dup2(Pipe3.read().get(), 3);
+        if (Result < 0)
+        {
+            LOG_ERROR("dup2 failed {}", errno);
+            goto CreateProcessUtilityVmEnd;
+        }
+
+        Result = dup2(Pipe4.read().get(), 4);
+        if (Result < 0)
+        {
+            LOG_ERROR("dup2 failed {}", errno);
+            goto CreateProcessUtilityVmEnd;
+        }
+        */
 
         //
         // Parse common create process information and create the process in
@@ -1739,6 +1784,15 @@ Return Value:
     PollDescriptors[5].events = POLLIN;
     PollDescriptors[6].fd = Sockets[3].get();
     PollDescriptors[6].events = POLLIN;
+
+    // TODO: Add file descriptors for pipes 3 and 4 to PollDescriptors
+    // You will need to increase the size of PollDescriptors array and handle the new fds.
+    /*
+    PollDescriptors[7].fd = Pipe3.read().get();
+    PollDescriptors[7].events = POLLIN;
+    PollDescriptors[8].fd = Pipe4.read().get();
+    PollDescriptors[8].events = POLLIN;
+    */
 
     TerminalControlChannel = {{Sockets[3].get()}, "TerminalControl"};
 
@@ -1893,6 +1947,21 @@ Return Value:
                 }
             }
         }
+
+        // TODO: Relay output from pipes 3 and 4
+        /*
+        for (Index = 7; Index < 9; Index += 1)
+        {
+             // Similar logic to stdout/stderr relay
+             if (PollDescriptors[Index].revents & (POLLIN | POLLHUP | POLLERR))
+             {
+                 BytesRead = UtilReadBuffer(PollDescriptors[Index].fd, Buffer);
+                 // ...
+                 // Write to Sockets[5] and Sockets[6] (need to be added to Sockets array and handled in order)
+                 // Note: Ensure the socket index matches the pipe index
+             }
+        }
+        */
 
         //
         // Relay output from the PTY master to the stdout or stderr socket.

@@ -193,6 +193,7 @@ CreateProcessResult CreateProcess(_In_ CreateProcessParsed* Parsed, _In_ HANDLE 
     wsl::windows::common::helpers::SetHandleInheritable(StdIn);
     wsl::windows::common::helpers::SetHandleInheritable(StdOut);
     wsl::windows::common::helpers::SetHandleInheritable(StdErr);
+    // TODO: Set handle inheritable for extra handles if passed.
 
     wsl::windows::common::SubProcess process(Parsed->ApplicationName.c_str(), Parsed->CommandLine(), CREATE_UNICODE_ENVIRONMENT);
 
@@ -519,8 +520,10 @@ void wsl::windows::common::interop::WorkerThread(_In_ wil::unique_handle&& Serve
 
                     // Unmarshal the handles to be used as stdin / stdout / stederr and mark
                     // them as inheritable.
+                    // TODO: Update static_assert if LX_INIT_STD_FD_COUNT is increased.
                     static_assert(LX_INIT_STD_FD_COUNT == 3);
 
+                    // TODO: If LX_INIT_STD_FD_COUNT is increased, this loop will correctly unmarshal extra handles.
                     wil::unique_handle StdHandles[LX_INIT_STD_FD_COUNT];
                     for (ULONG Index = 0; Index < LX_INIT_STD_FD_COUNT; Index += 1)
                     {
@@ -531,6 +534,8 @@ void wsl::windows::common::interop::WorkerThread(_In_ wil::unique_handle&& Serve
                     auto SignalPipe = wsl::windows::common::wslutil::OpenAnonymousPipe(0, true, true);
 
                     // Launch the process.
+                    // TODO: Pass extra handles to CreateProcess if needed (e.g. StdHandles[3], StdHandles[4]).
+                    // Note: CreateProcess currently only accepts StdIn, StdOut, StdErr.
                     auto Result = CreateProcess(&Parsed, StdHandles[0].get(), StdHandles[1].get(), StdHandles[2].get());
 
                     // Send a response back to the init daemon.
